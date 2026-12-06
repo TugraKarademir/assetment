@@ -446,19 +446,15 @@ def _fetch_dictionary() -> None:
         typer.echo(f"Sözlük indirilemedi ({type(e).__name__}); yazım hatası sayımı NA olacak.", err=True)
 
 
-@app.command()
-def ui(port: int = typer.Option(8501, help="Arayüz portu"),
-       host: str = typer.Option("127.0.0.1", help="Yalnızca yerel erişim için 127.0.0.1 bırakın"),
-       open_browser: bool = typer.Option(False, "--open", help="Tarayıcıyı otomatik aç (masaüstü bilgisayar)")):
-    """Tarayıcı arayüzünü başlatır: yanıt deneme, sonuç tabloları, model testi, sentetik deneme."""
+def _streamlit(script: str, port: int, host: str, open_browser: bool):
     import subprocess
     import sys
     try:
         import streamlit  # noqa: F401
     except ImportError:
-        typer.echo("Arayüz için: uv sync --extra ui  (diğer ekstralarla birlikte: --extra spelling --extra embeddings)", err=True)
+        typer.echo("Arayüz için: uv sync --extra ui", err=True)
         raise typer.Exit(1)
-    app_path = Path(__file__).with_name("ui.py")
+    app_path = Path(__file__).with_name(script)
     url = f"http://{host}:{port}"
     typer.echo(f"Arayüz: {url}   (uzak sunucuda: ssh -N -L {port}:127.0.0.1:{port} kullanici@sunucu)")
     if open_browser:
@@ -471,6 +467,22 @@ def ui(port: int = typer.Option(8501, help="Arayüz portu"),
                                       "--server.headless", "true",
                                       "--browser.gatherUsageStats", "false",
                                       "--client.toolbarMode", "minimal"]))
+
+
+@app.command()
+def ui(port: int = typer.Option(8501, help="Arayüz portu"),
+       host: str = typer.Option("127.0.0.1", help="Yalnızca yerel erişim için 127.0.0.1 bırakın"),
+       open_browser: bool = typer.Option(False, "--open", help="Tarayıcıyı otomatik aç (masaüstü bilgisayar)")):
+    """Gelişmiş araştırma arayüzü: gerçek veri akışı, sonuç tabloları, model testi, sentetik deneme."""
+    _streamlit("ui.py", port, host, open_browser)
+
+
+@app.command()
+def basit(port: int = typer.Option(8501, help="Arayüz portu"),
+          host: str = typer.Option("127.0.0.1", help="Yalnızca yerel erişim için 127.0.0.1 bırakın"),
+          open_browser: bool = typer.Option(False, "--open", help="Tarayıcıyı otomatik aç")):
+    """Basit puanlama ekranı: sorular + doğru cevaplar + öğrenci cevapları -> puanlar (tek sayfa)."""
+    _streamlit("basit.py", port, host, open_browser)
 
 
 def _gold_context():

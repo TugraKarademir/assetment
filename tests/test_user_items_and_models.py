@@ -100,3 +100,20 @@ def test_grade_with_user_items_and_single_mock_model(tmp_path, monkeypatch):
     assert 0 <= tot["Ortalama"] <= 6
     r3 = score_single("S2", "Mitoz iki, mayoz dört hücre oluşturur.", "config/models.mock.yaml")
     assert set(r3.rows.layer.astype(int)) == {1, 2, 3} and not r3.errors
+
+
+def test_simple_batch_scoring_with_mock():
+    import pandas as pd
+    from scoring.simple_score import make_bank, score_answers
+    bank = make_bank([{"text": "Fotosentez nedir?", "answer": "Işıkla besin ve oksijen üretimi.", "max_points": 10},
+                      {"text": "Mitoz nedir?", "answer": "İki özdeş hücre oluşturan bölünme.", "max_points": 5}])
+    ans = pd.DataFrame({"satir": [1, 2, 3], "S1": ["Işıkla besin üretimi.", "-", "Bilmiyorum"],
+                        "S2": ["İki hücre oluşur.", "Hücre bölünmesi", ""]})
+    seen = []
+    res, run_id = score_answers(bank, ans, load_models("config/models.mock.yaml"),
+                                progress=lambda k, n: seen.append((k, n)))
+    assert list(res.satir) == [1, 2, 3] and seen[-1] == (6, 6)
+    assert res.loc[1, "S1"] == 0 and res.loc[1, "S1_gerekce"] == "Boş yanıt" and res.loc[2, "S2"] == 0
+    assert res.S1.between(0, 10).all() and res.S2.between(0, 5).all()
+    assert (res.Toplam == res.S1 + res.S2).all()
+    assert (Path("logs") / run_id / "calls.jsonl").exists()

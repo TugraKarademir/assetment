@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 setlocal
-title Katmanli puanlama - arayuz
+title Katmanli puanlama - gelismis arayuz
 cd /d "%~dp0"
 set PYTHONUTF8=1
 

@@ -7,7 +7,7 @@ yeterlidir.
 
 1. `puanlama.zip` dosyasını bir klasöre çıkarın (sağ tık > **Tümünü ayıkla**).
 2. Klasörü açın ve işletim sisteminize göre başlatın:
-   - **Windows:** `ARAYUZU_AC_Windows.bat` dosyasına çift tıklayın. Windows "korunan bilgisayar" uyarısı verirse
+   - **Windows:** `GELISMIS_ARAYUZ_Windows.bat` dosyasına çift tıklayın. Windows "korunan bilgisayar" uyarısı verirse
      **Ek bilgi > Yine de çalıştır** deyin.
    - **macOS:** `ARAYUZU_AC_Mac.command` dosyasına **sağ tıklayıp Aç**'ı seçin. İlk seferde macOS "geliştirici
      doğrulanamadı" uyarısı verirse yine **Aç**'a basın; sonraki açılışlarda çift tıklamak yeterlidir. Olmazsa

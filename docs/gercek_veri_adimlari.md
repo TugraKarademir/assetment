@@ -8,7 +8,7 @@ klasöründe (`puanlama/`) çalıştırılır.
 Aşağıdaki adımların hepsi arayüzün **Gerçek veri** sekmesinden de yapılabilir:
 
 ```bash
-uv run scoring ui --open          # Windows: ARAYUZU_AC_Windows.bat
+uv run scoring ui --open          # Windows: GELISMIS_ARAYUZ_Windows.bat
 ```
 
 Sekmedeki bölümler sırasıyla:

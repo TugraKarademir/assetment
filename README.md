@@ -13,11 +13,26 @@ Bu araçta tekrar üretilebilirlik, kayıt tutma ve veri gizliliği, hızdan ve 
 Öğrenci yanıtları elinize geçtiğinde izlenecek adımlar (onam filtresi, anonimleştirme, altın set, puanlayıcı
 kalibrasyonu, hakem, model puanlaması): **[docs/gercek_veri_adimlari.md](docs/gercek_veri_adimlari.md)**.
 
-## Hemen deneyin (kendi bilgisayarınızda)
+## Hemen deneyin: cevapları puanlatın (kendi bilgisayarınızda)
 
-Zip'i çıkarın. **Windows**'ta `ARAYUZU_AC_Windows.bat` dosyasına çift tıklayın; **macOS**'ta
-`ARAYUZU_AC_Mac.command` dosyasına sağ tıklayıp **Aç**'ı seçin; **Linux**'ta `bash arayuzu_ac.sh` komutunu çalıştırın. Kurulum kendiliğinden yapılır ve arayüz tarayıcıda açılır. Sahte modellerle
-tek yanıt deneyebilir ve sentetik verilerle tüm akışı çalıştırabilirsiniz. Ayrıntı: [docs/arayuz.md](docs/arayuz.md).
+1. Zip'i çıkarın. **Windows**'ta **`PUANLAMA_BASLAT_Windows.bat`** dosyasına çift tıklayın. macOS'ta
+   `ARAYUZU_AC_Mac.command` dosyasına sağ tıklayıp **Aç**'ı seçin.
+2. İlk açılışta her şey kendiliğinden kurulur ve bu 10–30 dakika sürebilir:
+   - dil modeli programı (Ollama);
+   - bilgisayarın belleğine uygun model (`qwen2.5:7b` ya da `qwen2.5:3b`);
+   - Python ortamı.
+3. Tarayıcıda tek sayfalık **Cevap puanlama** ekranı açılır:
+   1. Soruları ve doğru cevapları yazın.
+   2. Öğrenci cevaplarını yükleyin: Moodle "Yanıtlar" raporu ya da her soru için bir sütun içeren Excel/CSV.
+      Tek bir cevabı elle de yazabilirsiniz.
+   3. **Puanla**'ya basın. Puanlar ve gerekçeler tabloda görünür, Excel olarak indirilebilir.
+
+Cevaplar internete gönderilmez; modeller bilgisayarınızda çalışır. Birden çok model indirip seçerseniz katmanlı
+puanlama yapılır: modeller önce bağımsız puanlar, sonra birbirinin puanını görüp düzeltir, en sonda bir model son
+puanı verir.
+
+Araştırma için gelişmiş arayüz (altın set, puanlayıcı uyumu, ablasyonlar, sonuç tabloları):
+`GELISMIS_ARAYUZ_Windows.bat`. Ayrıntı: [docs/arayuz.md](docs/arayuz.md).
 
 ## Kuramsal dayanak
 
