@@ -5,7 +5,6 @@
 """
 from __future__ import annotations
 
-import io
 import json
 import os
 import re
@@ -26,6 +25,7 @@ from scoring.config import load_models  # noqa: E402
 st.set_page_config(page_title="Cevap puanlama", page_icon="📝", layout="centered")
 SAVE = Path("config/basit_sorular.json")
 PANEL = oa.USER_PANEL
+OUT_DIR = Path("PUANLAR")            # puan Excel dosyaları proje klasöründe buraya kaydedilir
 
 
 def ram_gb() -> float:
@@ -216,25 +216,35 @@ if go:
                                                                        text=f"Puanlanıyor… {k}/{n}"))
         if "Öğrenci" in answers:
             res.insert(1, "Öğrenci", answers["Öğrenci"].values)
-        st.session_state["basit_res"] = (res, run_id, [q["max_points"] for q in questions])
+        st.session_state["basit_res"] = (res, run_id, [q["max_points"] for q in questions], list(questions))
+        st.session_state.pop("basit_xlsx", None)
     except Exception as e:
         st.error(f"Puanlama yapılamadı: {type(e).__name__}: {e}")
     bar.empty()
 
 if "basit_res" in st.session_state:
-    res, run_id, maxes = st.session_state["basit_res"]
+    res, run_id, maxes, qs = st.session_state["basit_res"]
     show = res.drop(columns=["satir"]).rename(
         columns={**{f"S{i + 1}": f"Soru {i + 1} ({m})" for i, m in enumerate(maxes)},
                  **{f"S{i + 1}_gerekce": f"Soru {i + 1} gerekçe" for i in range(len(maxes))},
                  "Toplam": f"Toplam ({sum(maxes)})"})
-    st.success("Puanlama bitti.")
+    if "basit_xlsx" not in st.session_state:          # puanlama bitince Excel kendiliğinden kaydedilir
+        from datetime import datetime
+
+        from scoring.simple_score import write_excel
+        out = OUT_DIR / f"puanlar_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
+        st.session_state["basit_xlsx"] = (out, write_excel(show, qs, out))
+    out, data = st.session_state["basit_xlsx"]
+    st.success(f"Puanlama bitti. Excel dosyası kaydedildi: **{out.resolve()}**")
     st.dataframe(show, hide_index=True, width="stretch")
     tot = pd.to_numeric(res["Toplam"], errors="coerce")
     if tot.notna().any():
         st.metric("Ortalama toplam puan", f"{tot.mean():.1f} / {sum(maxes)}")
-    buf = io.BytesIO()
-    show.to_excel(buf, index=False)
-    st.download_button("⬇ Puanları Excel olarak indir", buf.getvalue(), "puanlar.xlsx")
+    c1, c2 = st.columns(2)
+    c1.download_button("⬇ Excel olarak indir", data, out.name, type="primary",
+                       mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    if sys.platform == "win32" and c2.button("📂 Klasörü aç"):
+        os.startfile(str(OUT_DIR.resolve()))  # noqa: S606 (yerel bilgisayarda Gezgin'i açar)
     st.caption(f"Tüm model çağrıları kayıtlı: logs/{run_id}/calls.jsonl")
 
 st.divider()

@@ -80,3 +80,36 @@ def score_answers(bank: ItemBank, answers: pd.DataFrame, models: ModelsConfig, m
     ids = bank.ids
     res["Toplam"] = res[ids].apply(lambda r: None if r.isna().any() else int(r.sum()), axis=1)
     return res, run_id
+
+
+def write_excel(table: pd.DataFrame, questions: list[dict], path) -> bytes:
+    """Puan tablosunu düzenli bir Excel dosyası olarak yazar (Puanlar + Sorular sayfaları); baytları da döndürür."""
+    import io
+    from pathlib import Path
+
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    qdf = pd.DataFrame([{"Soru": f"Soru {i + 1}", "Metin": q["text"], "Doğru cevap": q["answer"],
+                         "Tam puan": q["max_points"]} for i, q in enumerate(questions)])
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as xw:
+        table.to_excel(xw, sheet_name="Puanlar", index=False)
+        qdf.to_excel(xw, sheet_name="Sorular", index=False)
+        for ws in xw.book.worksheets:
+            ws.freeze_panes = "A2"
+            for cell in ws[1]:
+                cell.font = Font(bold=True, color="FFFFFF")
+                cell.fill = PatternFill("solid", fgColor="7A1F2B")
+                cell.alignment = Alignment(wrap_text=True, vertical="center")
+            for j, col in enumerate(ws.iter_cols(min_row=1, max_row=ws.max_row), start=1):
+                head = str(col[0].value or "")
+                wide = any(k in head.lower() for k in ("gerekçe", "metin", "cevap"))
+                ws.column_dimensions[get_column_letter(j)].width = 60 if wide else max(12, min(30, len(head) + 4))
+                for c in col[1:]:
+                    c.alignment = Alignment(wrap_text=wide, vertical="top")
+    data = buf.getvalue()
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(data)
+    return data

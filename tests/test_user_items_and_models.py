@@ -117,3 +117,13 @@ def test_simple_batch_scoring_with_mock():
     assert res.S1.between(0, 10).all() and res.S2.between(0, 5).all()
     assert (res.Toplam == res.S1 + res.S2).all()
     assert (Path("logs") / run_id / "calls.jsonl").exists()
+
+
+def test_write_excel(tmp_path):
+    import openpyxl
+    import pandas as pd
+    from scoring.simple_score import write_excel
+    t = pd.DataFrame({"Öğrenci": ["a@b.c"], "Soru 1 (10)": [7], "Soru 1 gerekçe": ["iyi"], "Toplam (10)": [7]})
+    data = write_excel(t, [{"text": "S?", "answer": "C.", "max_points": 10}], tmp_path / "PUANLAR" / "p.xlsx")
+    wb = openpyxl.load_workbook(tmp_path / "PUANLAR" / "p.xlsx")
+    assert wb.sheetnames == ["Puanlar", "Sorular"] and wb["Puanlar"]["B2"].value == 7 and len(data) > 1000

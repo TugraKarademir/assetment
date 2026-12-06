@@ -183,3 +183,4 @@ config/items.kullanici.yaml
 config/models.kullanici.yaml
 config/basit_sorular.json
 data/raw/basit_yuklenen.*
+PUANLAR/
