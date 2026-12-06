@@ -158,3 +158,74 @@ def friendly_error(e: Exception) -> str:
         except Exception:
             return str(e)
     return str(e)
+
+
+# ----------------------------------------------------------------------------- kurulum ve başlatma
+SETUP_URL = "https://ollama.com/download/OllamaSetup.exe"
+
+
+def find_exe() -> str | None:
+    """Ollama programının yolu (kurulu değilse None)."""
+    import shutil
+    import sys
+    p = shutil.which("ollama")
+    if p:
+        return p
+    cands = []
+    if sys.platform == "win32":
+        cands += [Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe",
+                  Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Ollama" / "ollama.exe"]
+    elif sys.platform == "darwin":
+        cands += [Path("/Applications/Ollama.app/Contents/Resources/ollama"), Path("/usr/local/bin/ollama")]
+    else:
+        cands += [Path("/usr/local/bin/ollama"), Path("/usr/bin/ollama")]
+    return next((str(c) for c in cands if c.is_file()), None)
+
+
+def is_local() -> bool:
+    return any(h in host() for h in ("localhost", "127.0.0.1"))
+
+
+def start_server(wait_s: int = 40) -> bool:
+    """Kurulu Ollama'yı arka planda başlatır ve hazır olmasını bekler."""
+    import subprocess
+    import sys
+    import time
+    if version():
+        return True
+    exe = find_exe()
+    if not exe:
+        return False
+    kw = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "stdin": subprocess.DEVNULL}
+    if sys.platform == "win32":
+        kw["creationflags"] = 0x08000000 | 0x00000200      # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+    else:
+        kw["start_new_session"] = True
+    subprocess.Popen([exe, "serve"], **kw)
+    for _ in range(wait_s):
+        time.sleep(1)
+        if version():
+            return True
+    return False
+
+
+def install_windows(progress=None) -> None:
+    """OllamaSetup.exe'yi indirir, sessizce kurar ve başlatır (Windows)."""
+    import subprocess
+    import tempfile
+    dest = Path(tempfile.gettempdir()) / "OllamaSetup.exe"
+    with urllib.request.urlopen(SETUP_URL, timeout=60) as r, open(dest, "wb") as f:
+        total = int(r.headers.get("Content-Length") or 0)
+        done = 0
+        while chunk := r.read(1 << 20):
+            f.write(chunk)
+            done += len(chunk)
+            if progress:
+                progress("indir", done, total)
+    if progress:
+        progress("kur", 0, 0)
+    subprocess.run([str(dest), "/VERYSILENT", "/NORESTART", "/SUPPRESSMSGBOXES"], check=True)
+    if progress:
+        progress("baslat", 0, 0)
+    if not start_server(60):
+        raise RuntimeError("Ollama kuruldu ama başlatılamadı. Başlat menüsünden Ollama'yı açıp sayfayı yenileyin.")

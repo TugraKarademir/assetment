@@ -64,12 +64,11 @@ st.caption("Soruları ve doğru cevapları yazın, öğrenci cevaplarını yükl
 # ============================================================================ 1. MODEL
 st.header("1. Model")
 models_path = None
-ver = oa.version()
+from scoring.ui_ollama import ensure_ollama  # noqa: E402
+
+ver = ensure_ollama()
 mock = False
 if ver is None:
-    st.error("Dil modeli programı (Ollama) çalışmıyor.")
-    st.markdown("Bu klasördeki **PUANLAMA_BASLAT_Windows.bat** dosyasını çalıştırın: Ollama'yı ve modeli "
-                "kendiliğinden kurar. Kurduysanız Ollama'yı Başlat menüsünden açıp sayfayı yenileyin.")
     mock = st.checkbox("Şimdilik model olmadan dene (sahte puanlar; yalnızca ekranı görmek için)")
 else:
     inst = oa.installed()

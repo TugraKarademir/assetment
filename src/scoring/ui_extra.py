@@ -1,9 +1,6 @@
 """Arayüz sekmeleri: Sorular · Cevap anahtarı · Notlandır · model indirme (Ollama)."""
 from __future__ import annotations
 
-import shutil
-import subprocess
-import sys
 
 import pandas as pd
 import streamlit as st
@@ -241,30 +238,6 @@ def render_grade(models_path: str, info: dict, is_mock: bool, ready: bool) -> No
 
 
 # ============================================================================ Model indirme (Ollama)
-def _install_help() -> None:
-    st.error(f"Ollama bu bilgisayarda çalışmıyor ya da kurulu değil ({oa.host()}).")
-    st.markdown("**Ollama**, büyük dil modellerini bilgisayarınızda (internete veri göndermeden) çalıştıran "
-                "ücretsiz bir programdır. Bir kez kurmanız yeterli.")
-    if sys.platform == "win32":
-        st.markdown("1. **Windows:** [OllamaSetup.exe](https://ollama.com/download/windows) dosyasını indirip "
-                    "çalıştırın ya da aşağıdaki düğmeyle kurun.\n2. Kurulumdan sonra Ollama kendiliğinden açılır "
-                    "(saatin yanında lama simgesi). Sonra **Yeniden denetle**'ye basın.")
-        if shutil.which("winget") and st.button("Ollama'yı kur (winget)"):
-            with st.spinner("Kuruluyor… (Windows izin sorabilir)"):
-                p = subprocess.run(["winget", "install", "--id", "Ollama.Ollama", "-e", "--silent",
-                                    "--accept-source-agreements", "--accept-package-agreements"],
-                                   capture_output=True, text=True, errors="replace")
-            st.code((p.stdout + p.stderr).strip()[-2000:] or "(çıktı yok)")
-    elif sys.platform == "darwin":
-        st.markdown("1. **macOS:** [Ollama.dmg](https://ollama.com/download/mac) indirip Uygulamalar'a taşıyın "
-                    "ve açın.\n2. Sonra **Yeniden denetle**'ye basın.")
-    else:
-        st.markdown("1. **Linux:** `curl -fsSL https://ollama.com/install.sh | sh`\n2. Sonra **Yeniden denetle**.")
-    st.caption("Ollama başka bir bilgisayarda (ör. sunucuda) çalışıyorsa adresini kenar çubuğundaki "
-               "LOCAL_BASE_URL alanına yazın.")
-    st.button("Yeniden denetle")
-
-
 def _download(names: list[str]) -> None:
     for name in names:
         st.markdown(f"**{name}** indiriliyor…")
@@ -289,9 +262,12 @@ def _download(names: list[str]) -> None:
 
 def render_model_manager() -> None:
     st.subheader("Büyük dil modelleri (bu bilgisayarda, Ollama ile)")
-    ver = oa.version()
+    from scoring.ui_ollama import ensure_ollama
+    ver = ensure_ollama()
     if ver is None:
-        _install_help()
+        st.info("Ollama çalışınca burada **model listesi** açılır (qwen2.5, gemma3, aya-expanse, llama3.1 …): "
+                "istediklerinizi işaretleyip indirir, sonra **Bu modellerle puanla** ile seçersiniz. Ardından kenar "
+                "çubuğunda **Benim modellerim** paneli kendiliğinden seçilir.")
         return
     st.success(f"Ollama çalışıyor (sürüm {ver}, {oa.host()}).")
     try:

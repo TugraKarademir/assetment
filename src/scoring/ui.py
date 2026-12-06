@@ -26,12 +26,12 @@ st.set_page_config(page_title="Katmanlı puanlama", page_icon="📝", layout="wi
 PANEL_LABELS = {
     "models.kullanici.yaml": "Benim modellerim (bu bilgisayardaki Ollama modelleri)",
     "models.mock.yaml": "Sahte modeller (kurulum gerektirmez; puanlar anlamlı değildir)",
-    "models.pc.light.yaml": "Bu bilgisayar — gerçek küçük modeller (Ollama gerekir)",
-    "models.yaml": "Yerel modeller — 64 çekirdekli CPU sunucusu (varsayılan)",
-    "models.cpu.3servers.yaml": "Yerel modeller — 3 CPU sunucusu",
-    "models.cpu.single.yaml": "Yerel modeller — tek CPU sunucusu (Ollama)",
-    "models.gpu.vllm.yaml": "Yerel modeller — GPU (vLLM)",
-    "models.gpu.ollama.yaml": "Yerel modeller — GPU (Ollama)",
+    "models.pc.light.yaml": "Bu bilgisayar — küçük modeller (Ollama gerekir)",
+    "models.yaml": "SUNUCU: 64 çekirdekli CPU (bu bilgisayarda çalışmaz)",
+    "models.cpu.3servers.yaml": "SUNUCU: 3 CPU sunucusu (bu bilgisayarda çalışmaz)",
+    "models.cpu.single.yaml": "SUNUCU: tek CPU sunucusu, Ollama (bu bilgisayarda çalışmaz)",
+    "models.gpu.vllm.yaml": "SUNUCU: GPU, vLLM (bu bilgisayarda çalışmaz)",
+    "models.gpu.ollama.yaml": "SUNUCU: GPU, Ollama (bu bilgisayarda çalışmaz)",
     "models.api.yaml": "Ticari API modelleri (veri kurum dışına çıkar)",
 }
 
@@ -94,6 +94,10 @@ with st.sidebar:
     is_mock = models_path.endswith("models.mock.yaml")
     if is_mock:
         st.warning("Sahte modeller gerçek dil modeli değildir. Yalnızca arayüzü ve akışı denemek içindir.")
+    elif "SUNUCU" in label:
+        st.error("Bu panel modellerin ayrı bir sunucuda açık olmasını ister; kendi bilgisayarınızda bağlantı hatası "
+                 "verir. Bilgisayarınızda puanlamak için 'Benim modellerim' panelini seçin (Modeller sekmesinden "
+                 "model indirin) ya da basit ekranı kullanın: PUANLAMA_BASLAT_Windows.bat.")
     elif models_path.endswith("models.api.yaml"):
         st.error("Bu panel metni kurum dışındaki API'lere gönderir. Gerçek öğrenci verisiyle kullanmayın.")
     # Seçilen panelin ihtiyaç duyduğu sunucu adresleri / anahtarlar
