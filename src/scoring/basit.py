@@ -91,16 +91,26 @@ else:
         mock = st.checkbox("Şimdilik model olmadan dene (sahte puanlar)")
     else:
         names = {n: n.replace(oa.CTX_SUFFIX, "").replace(":latest", "") for n in ready}
-        use = st.multiselect("Puanlayacak model(ler)", ready, default=ready[:3], format_func=names.get,
+        agg_default = next((n for n in ready if n.startswith("aya")), None)
+        scorer_default = [n for n in ready if n != agg_default][:3] or ready[:1]
+        use = st.multiselect("Puanlayacak model(ler)", ready, default=scorer_default, format_func=names.get,
                              key="use_" + "|".join(ready),
                              help="Bir model: model tek başına puanlar. İki ve daha fazla model: modeller önce ayrı "
-                                  "puanlar, sonra birbirinin puanını görüp düzeltir, sonunda bir model son puanı "
-                                  "verir (katmanlı sistem).")
+                                  "puanlar, sonra birbirinin puanını görüp düzeltir, sonunda birleştirici model son "
+                                  "puanı verir (katmanlı sistem).")
+        agg = None
+        if len(use) >= 2:
+            opts = ready
+            agg = st.selectbox("Son puanı veren model (birleştirici)", opts, format_func=names.get,
+                               index=opts.index(agg_default) if agg_default else opts.index(use[0]),
+                               key="agg_" + "|".join(ready),
+                               help="Puanlayıcıların puanlarını ve gerekçelerini okuyup son puanı verir. "
+                                    "Puanlayıcılardan biri de olabilir.")
         if use:
-            oa.write_panel(use, use[0], {m["name"]: m["digest"] for m in inst})
+            oa.write_panel(use, agg or use[0], {m["name"]: m["digest"] for m in inst})
             models_path = str(PANEL)
             st.success("✅ Hazır: " + ", ".join(names[u] for u in use)
-                       + (" · katmanlı puanlama" if len(use) > 1 else " · tek model"))
+                       + (f" · birleştirici: {names[agg]} · katmanlı puanlama" if agg else " · tek model"))
         with st.expander("Başka bir model ekle"):
             extra = st.selectbox("Model", [c["model"] for c in oa.CATALOG],
                                  format_func=lambda m: next(f"{c['model']} — {c['boyut_gb']} GB, en az {c['ram_gb']} GB "
