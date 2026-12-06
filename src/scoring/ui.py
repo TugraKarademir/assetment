@@ -1,6 +1,6 @@
 """Tarayıcı arayüzü (Streamlit):  uv run scoring ui
 
-Sekmeler: Gerçek veri · Yanıt dene · Sonuçlar · Modeller · Sentetik deneme
+Sekmeler: Sorular · Cevap anahtarı · Gerçek veri · Yanıt dene · Sonuçlar · Modeller · Sentetik deneme · Notlandır
 Arayüz yalnızca 127.0.0.1'e bağlanır; uzaktan erişim için SSH tüneli kullanın (docs/arayuz.md).
 """
 from __future__ import annotations
@@ -24,6 +24,7 @@ from scoring.config import load_experiment, load_items  # noqa: E402
 st.set_page_config(page_title="Katmanlı puanlama", page_icon="📝", layout="wide")
 
 PANEL_LABELS = {
+    "models.kullanici.yaml": "Benim modellerim (bu bilgisayardaki Ollama modelleri)",
     "models.mock.yaml": "Sahte modeller (kurulum gerektirmez; puanlar anlamlı değildir)",
     "models.pc.light.yaml": "Bu bilgisayar — gerçek küçük modeller (Ollama gerekir)",
     "models.yaml": "Yerel modeller — 64 çekirdekli CPU sunucusu (varsayılan)",
@@ -84,7 +85,8 @@ def _save_env(values: dict[str, str]) -> None:
 with st.sidebar:
     st.header("Ayarlar")
     panels = _panels()
-    label = st.selectbox("Model paneli", list(panels), index=0)
+    label = st.selectbox("Model paneli", list(panels), index=0,
+                         help="Kendi modellerinizi 'Modeller' sekmesinden indirip seçebilirsiniz.")
     models_path = panels[label]
     info = _panel_info(models_path)
     st.caption("Puanlayıcılar: " + ", ".join(info["models"][k]["model"] for k in info["scorers"]))
@@ -119,8 +121,16 @@ with st.sidebar:
     st.caption("Her deneme kayda geçer: `logs/<çalıştırma>/calls.jsonl`. Denemeler araştırma verisine yazılmaz.")
 
 st.title("Katmanlı çok modelli puanlama")
-tab_real, tab_try, tab_results, tab_models, tab_demo = st.tabs(
-    ["Gerçek veri", "Yanıt dene", "Sonuçlar", "Modeller", "Sentetik deneme"])
+tab_q, tab_a, tab_real, tab_try, tab_results, tab_models, tab_demo, tab_grade = st.tabs(
+    ["Sorular", "Cevap anahtarı", "Gerçek veri", "Yanıt dene", "Sonuçlar", "Modeller", "Sentetik deneme",
+     "📝 Notlandır"])
+
+from scoring import ui_extra  # noqa: E402
+
+with tab_q:
+    ui_extra.render_questions()
+with tab_a:
+    ui_extra.render_answers()
 
 # ----------------------------------------------------------------------------- Gerçek veri
 with tab_real:
@@ -233,6 +243,8 @@ with tab_results:
 
 # ----------------------------------------------------------------------------- Modeller
 with tab_models:
+    ui_extra.render_model_manager()
+    st.subheader("Seçili panel ve bağlantı testi")
     st.markdown("Seçili paneldeki her model için **bağlantı**, **geçerli JSON** ve **bağlam kesilmesi** testi.")
     rows = [{"Rol": "puanlayıcı" if k in info["scorers"] else "birleştirici", "Anahtar": k, "Model": m["model"],
              "Aile": m.get("family", ""), "Adres değişkeni": m.get("base_url_env", "—"),
@@ -279,3 +291,7 @@ with tab_demo:
                           state="complete" if code == 0 else "error")
         if code == 0:
             st.success("Bitti. Sonuçlar 'Sonuçlar' sekmesinde.")
+
+# ----------------------------------------------------------------------------- Notlandır
+with tab_grade:
+    ui_extra.render_grade(models_path, info, is_mock, ready)

@@ -44,6 +44,8 @@ def score_single(item_id: str, text: str, models_path: str | Path = "config/mode
                  max_layer: int = 3) -> TrialResult:
     exp, bank, models = load_experiment(), load_items(), load_models(models_path)
     item = bank[item_id]
+    if len(models.scorers) == 1:
+        max_layer = 1               # tek modelde revizyon (Katman 2) ve birleştirme (Katman 3) yapılamaz
     masked, n_masked = mask_text(text.strip())
     rid = "DENEME-" + sha256_text(masked)[:8].upper()
     responses = pd.DataFrame([{"response_id": rid, "student_code": "DENEME", "item_id": item_id, "text": masked,

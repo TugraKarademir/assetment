@@ -53,7 +53,7 @@ def anonymize(export: Optional[Path] = typer.Option(None, help="Moodle dışa ak
               consent: Optional[Path] = typer.Option(None, help="Onay veren öğrencilerin listesi (CSV/XLSX; "
                                                      "e-posta / öğrenci no / kullanıcı adı). data/private/ altında tutun."),
               no_consent_filter: bool = typer.Option(False, "--no-consent-filter",
-                                                     help="Onam filtresi uygulama (YALNIZCA sentetik veri için)"),
+                                                     help="Onam filtresi uygulama (onam listesi kullanılmıyorsa)"),
               item_map: Optional[str] = typer.Option(None, help='Moodle soru no -> soru kodu, ör. "5=S1,6=S2"')):
     """Moodle dışa aktarımını okur, yalnızca onay verenleri alır, kimlikleri koda çevirir, metin içi kişisel verileri maskeler."""
     from .anonymize import anonymize_records
@@ -231,6 +231,9 @@ def _prepare(subset: str, models_path: Path, limit: Optional[int] = None):
     from .data import load_responses
     from .leakage import check_leakage
     exp, bank, models = load_experiment(), load_items(), load_models(models_path)
+    if len(models.scorers) < 2:
+        raise typer.BadParameter("Araştırma puanlaması (katmanlı çerçeve ve ablasyonlar) en az iki puanlayıcı model "
+                                 "ister. Tek modelle yalnızca arayüzdeki 'Notlandır' kullanılabilir.")
     responses = load_responses(exp.path("responses"))
     gold_path = exp.path("gold_sample")
     gold_ids = set(pd.read_csv(gold_path, dtype=str).response_id) if gold_path.exists() else set()
@@ -335,7 +338,7 @@ def check_models_cmd(models: Path = ModelsOpt,
             return key, spec.model, None, None, f"HATA: {type(e).__name__}: {str(e)[:150]}", None
 
     async def run_all():
-        ks = keys.split(",") if keys else [*mcfg.scorers, mcfg.aggregator]
+        ks = keys.split(",") if keys else list(dict.fromkeys([*mcfg.scorers, mcfg.aggregator]))
         return [await probe(k) for k in ks]
 
     for key, model, returned, served, status, lat in asyncio.run(run_all()):

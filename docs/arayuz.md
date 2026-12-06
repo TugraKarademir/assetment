@@ -28,17 +28,55 @@ deneme) ve `uv run scoring ui --open` (arayüz).
 **"LOCAL_BASE_URL tanımlı değil" ya da "sunucuya bağlanılamadı" hatası** alırsanız, kenar çubuğunda gerçek model
 isteyen bir panel seçilmiştir. Kurulum yapmadan denemek için **Sahte modeller** panelini seçin.
 
-### İsteğe bağlı: bilgisayarınızda gerçek (küçük) modellerle
+## Kendi sorularınız, cevap anahtarı ve notlandırma
 
-1. https://ollama.com adresinden Ollama'yı kurun.
-2. Bağlam uzunluğunu ayarlayın. Bu ayar zorunludur; yapılmazsa rubrik kesilir.
-   - Windows'ta komut isteminde: `setx OLLAMA_CONTEXT_LENGTH 8192`. Ardından Ollama'yı kapatıp yeniden açın.
-3. Modelleri indirin (~7 GB): `ollama pull qwen2.5:3b`, `ollama pull gemma3:4b`, `ollama pull llama3.2:3b`.
-4. Arayüzde **Bu bilgisayar — gerçek küçük modeller** panelini seçin. Adres `http://localhost:11434/v1` olarak
-   dolu gelir. **Modeller** sekmesinde **Bağlantıyı sına** ile kontrol edip **Yanıt dene**'ye geçin.
+1. **Sorular** sekmesi: Soru 1 ve Soru 2'nin metnini yazın. Her soru için ölçütleri (neye puan verileceği) ve her
+   ölçütün en yüksek puanını belirleyin. Varsayılan tek ölçüt "Doğruluk ve kapsam", 0–4 puandır. Satır ekleyip
+   silebilirsiniz. Soru 2 istenirse kapatılabilir.
+2. **Cevap anahtarı** sekmesi: Her soru için en doğru cevabı ve isteğe bağlı temel noktaları yazın.
+   **Kaydet**'e basın.
+   - Sorular `config/items.kullanici.yaml` dosyasına yazılır ve etkin soru dosyası olur.
+   - Cevap anahtarı modellere istemde gösterilir. Modeller yanıtı onunla karşılaştırır, aynı bilgiyi farklı
+     sözcüklerle veren yanıtları da doğru sayar.
+   - **Hazır sorulara dön** ile halüsinasyon ve etik soruları yeniden etkin olur.
+3. **Notlandır** sekmesi (en sonda): Yanıtları yazıp **Notlandır**'a basın. Seçili paneldeki modeller puanlar.
+   Ölçüt puanları, gerekçeler, toplam puan ve 100 üzerinden not gösterilir.
+   - Tek modelde yalnızca bağımsız puanlama yapılır.
+   - İki ve daha fazla modelde iki seçenek vardır: tam puanlama (bağımsız puanlama → revizyon → birleştirici)
+     ya da hızlı puanlama (yalnızca bağımsız puanlama ve ortalama).
 
-Bu küçük modeller (3–4B) yalnızca denemek içindir; araştırma puanlaması 64 çekirdekli sunucudaki büyük modellerle
-yapılır. Bilgisayarınızda tek bir yanıtın puanlanması birkaç dakika sürebilir.
+## Büyük dil modelleri: indirme ve kullanma (Modeller sekmesi)
+
+Modeller **Ollama** ile bilgisayarınızda çalışır; yanıtlar internete gönderilmez. İnternet yalnızca modeli bir kez
+indirmek için gerekir.
+
+1. **Ollama'yı kurun.** Modeller sekmesi, Ollama çalışmıyorsa kurulum bağlantısını gösterir.
+   - **Windows:** Sekmedeki **Ollama'yı kur (winget)** düğmesini kullanın ya da
+     [OllamaSetup.exe](https://ollama.com/download/windows) dosyasını indirip kurun.
+   - Kurulumdan sonra **Yeniden denetle**'ye basın.
+2. **Model indirin.**
+   - Listeden **İndir** kutularını işaretleyip **Seçilenleri indir**'e basın; ilerleme çubuğu görünür.
+   - Listede olmayan bir modeli Ollama adıyla da yazabilirsiniz.
+   - Her model için bağlam uzunluğu 8192 olan bir kopya (`<ad>-ctx8k`) kendiliğinden oluşturulur. Bunun için
+     `OLLAMA_CONTEXT_LENGTH` ayarı gerekmez.
+
+   | Bilgisayarın belleği (RAM) | Öneri |
+   |---|---|
+   | 8 GB | `qwen2.5:7b` ya da `gemma3:4b` |
+   | 16 GB | `qwen2.5:7b` + `gemma3:12b` |
+   | 32 GB ve üstü | `gemma3:27b`, `qwen2.5:32b` |
+
+3. **Kullanılacak modelleri seçin.** Bir, iki ya da daha fazla model seçin. İki ve daha fazla modelde
+   birleştiriciyi (son puanı veren model) de seçin. **Bu modellerle puanla**'ya basın.
+   - Panel `config/models.kullanici.yaml` dosyasına yazılır.
+   - Kenar çubuğunda **Benim modellerim** olarak seçilir.
+4. **Bağlantıyı sına** ile modelleri kontrol edin. Ardından **Notlandır**'a geçin.
+
+Bilgisayarda (CPU) her model çağrısı bir-iki dakika sürebilir. Araştırma puanlaması (Gerçek veri sekmesi,
+ablasyonlar) en az iki puanlayıcı model ister.
+
+Ollama başka bir bilgisayarda (ör. 64 çekirdekli sunucuda) çalışıyorsa, kenar çubuğundaki `LOCAL_BASE_URL`
+alanına adresini yazın (ör. `http://sunucu:11434/v1`). Modeller sekmesi indirmeyi o sunucuda yapar.
 
 ## Sunucuda
 
@@ -60,10 +98,12 @@ ssh -N -L 8501:127.0.0.1:8501 kullanici@sunucu
 
 | Sekme | Ne işe yarar |
 |---|---|
-| **Gerçek veri** | Gerçek öğrenci verisiyle tüm akış, adım adım: dosya yükleme → soru eşleme ve onamlı anonimleştirme → gizli işaret taraması → altın set ve puanlayıcı Excel'leri → doldurulmuş Excel'leri yükleme, uyum, hakem dosyası → modellerle puanlama ve değerlendirme (arka planda). Ayrıntı: `docs/gercek_veri_adimlari.md`. |
+| **Sorular** / **Cevap anahtarı** | Kendi sorularınız, ölçütleri ve en doğru cevap (yukarıya bakın). |
+| **Notlandır** | Yanıtları seçili modellerle puanlayıp not verir. |
+| **Gerçek veri** | Gerçek öğrenci verisiyle tüm akış, adım adım: dosya yükleme → soru eşleme ve anonimleştirme → gizli işaret taraması → altın set ve puanlayıcı Excel'leri → doldurulmuş Excel'leri yükleme, uyum, hakem dosyası → modellerle puanlama ve değerlendirme (arka planda). Ayrıntı: `docs/gercek_veri_adimlari.md`. |
 | **Yanıt dene** | Bir soru seçip yanıt yapıştırırsınız (ya da hazır örnek yüklersiniz). Her modelin Katman 1 ve Katman 2 puanını, ortalama ve ortancayı, birleştiricinin nihai puanını ve tüm gerekçeleri gösterir. Yanıttaki ad, numara ve e-posta gönderilmeden önce maskelenir. |
 | **Sonuçlar** | `evaluate` çıktıları: ana tablo, soru bazında QWK, Williamson ve ark. ölçütleri, koşul farkları, ağırlıklar, kararlılık, gerekçe kalitesi, Bland–Altman grafikleri. Tablolar CSV olarak indirilebilir. |
-| **Modeller** | Seçili paneldeki modellerin bağlantı, JSON ve bağlam kesilmesi testi. |
+| **Modeller** | Ollama ile model indirme, kullanılacak modelleri seçme; seçili panelin bağlantı, JSON ve bağlam kesilmesi testi. |
 | **Sentetik deneme** | Sentetik veriyle tek tuşla uçtan uca çalıştırma (`scoring demo`). Mevcut işlenmiş veriyi değiştirir; gerçek veri varsa kendini kapatır. |
 
 Model paneli kenar çubuğundan seçilir:

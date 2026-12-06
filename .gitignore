@@ -177,3 +177,7 @@ modeller/
 
 # Gizli işaretler (öğrenciler görmemeli)
 config/canary.local.yaml
+
+# Arayüzden üretilen kullanıcı soruları ve model paneli (kişiye özel)
+config/items.kullanici.yaml
+config/models.kullanici.yaml

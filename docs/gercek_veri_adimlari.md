@@ -13,7 +13,9 @@ uv run scoring ui --open          # Windows: ARAYUZU_AC_Windows.bat
 
 Sekmedeki bölümler sırasıyla:
 1. Dosya yükleme.
-2. İnceleme, soru eşleme ve onamlı anonimleştirme.
+2. İnceleme, soru eşleme ve anonimleştirme. Arayüzde onam listesi istenmez; dışa aktarımda yalnızca araştırmaya
+   katılan öğrencilerin yanıtları bulunmalıdır. Onam listesiyle süzmek isterseniz komut satırındaki
+   `--consent` seçeneğini kullanın (3. adım).
 3. Gizli işaret taraması.
 4. Altın set, puanlayıcı ve kalibrasyon Excel'lerini indirme.
 5. Doldurulmuş Excel'leri yükleme, puanlayıcı uyumu ve hakem dosyası.

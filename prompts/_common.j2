@@ -2,7 +2,12 @@
 {% macro rubric(item) -%}
 SORU ({{ item.item_id }}):
 {{ item.question }}
-
+{% if item.reference_in_prompt and item.reference_answer %}
+CEVAP ANAHTARI (öğretmenin en doğru kabul ettiği yanıt). Yanıtı bununla karşılaştır; aynı bilgiyi farklı sözcüklerle veren doğru açıklamaları da kabul et, anahtarda olmayan ama doğru ve soruyla ilgili bilgileri cezalandırma:
+"""{{ item.reference_answer }}"""
+{% if item.key_points %}Yanıtta aranacak temel noktalar:
+{% for k in item.key_points %}  - {{ k }}
+{% endfor %}{% endif %}{% endif %}
 ANALİTİK RUBRİK (her ölçüt ayrı puanlanır):
 {% for c in item.criteria -%}
 - {{ c.criterion_id }} — {{ c.name }} [{{ c.score_min }}–{{ c.score_max }}]: {{ c.description }}

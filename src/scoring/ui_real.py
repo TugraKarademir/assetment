@@ -1,4 +1,4 @@
-"""Arayüz: "Gerçek veri" sekmesi — onamlı veriyle uçtan uca akış (komut satırı gerektirmez).
+"""Arayüz: "Gerçek veri" sekmesi — gerçek veriyle uçtan uca akış (komut satırı gerektirmez).
 
 Her adım, komut satırındaki `scoring ...` komutlarının aynısını çalıştırır; böylece arayüz ve komut satırı aynı
 sonucu verir ve her şey kayda geçer. Yüklenen dosyalar yalnızca bu bilgisayardaki proje klasörüne yazılır.
@@ -162,7 +162,6 @@ def job_status() -> dict | None:
 def render(models_path: str) -> None:
     exp, bank = load_experiment(), load_items()
     export = find_file(RAW_DIR, "moodle_export")
-    consent = find_file(PRIV_DIR, "onam")
     responses_ok = exp.path("responses").exists() and not is_synthetic()
     gold_ok = exp.path("gold_sample").exists() and responses_ok
     hs = exp.path("human_scores")
@@ -172,8 +171,7 @@ def render(models_path: str) -> None:
 
     st.info("🔒 Bu arayüz yalnızca bu bilgisayarda çalışır. Yüklediğiniz dosyalar proje klasörüne (`data/`) "
             "kaydedilir; hiçbir yere gönderilmez. Öğrenci verilerini e-posta, bulut ya da yapay zekâ sohbetleriyle "
-            "paylaşmayın. Yanıtlar ancak **etik kurul onayından sonra** ve yalnızca **onam veren** öğrencilerle "
-            "işlenmelidir.")
+            "paylaşmayın.")
     st.markdown(" · ".join([f"{step_done(bool(export))} Dosya", f"{step_done(responses_ok)} Anonimleştirme",
                             f"{step_done(gold_ok)} Altın set", f"{step_done(rated)} İnsan puanları",
                             f"{step_done(models_ok)} Model puanları"]))
@@ -194,24 +192,14 @@ def render(models_path: str) -> None:
         return
 
     # 1 ------------------------------------------------------------------------------------------------ dosyalar
-    with st.expander(f"{step_done(bool(export and consent))} 1. Dosyaları yükleyin", expanded=not (export and consent)):
-        c1, c2 = st.columns(2)
-        with c1:
-            up = st.file_uploader("Moodle dışa aktarımı (Sınav > Sonuçlar > Yanıtlar; Excel ya da CSV)",
-                                  type=["xlsx", "xls", "csv", "numbers"], key="up_export")
-            if not_numbers(up) and st.button("Dışa aktarımı kaydet"):
-                save_upload(up, RAW_DIR, "moodle_export")
-                st.success("Kaydedildi: data/raw/")
-                st.rerun()
-            st.caption(f"Mevcut: `{export}`" if export else "Henüz yüklenmedi.")
-        with c2:
-            upc = st.file_uploader("Onam verenlerin listesi (e-posta / öğrenci no / kullanıcı adı; isteğe bağlı "
-                                   "'Onam' sütunu)", type=["xlsx", "xls", "csv", "numbers"], key="up_consent")
-            if not_numbers(upc) and st.button("Onam listesini kaydet"):
-                save_upload(upc, PRIV_DIR, "onam")
-                st.success("Kaydedildi: data/private/")
-                st.rerun()
-            st.caption(f"Mevcut: `{consent}`" if consent else "Henüz yüklenmedi.")
+    with st.expander(f"{step_done(bool(export))} 1. Dosyayı yükleyin", expanded=not export):
+        up = st.file_uploader("Moodle dışa aktarımı (Sınav > Sonuçlar > Yanıtlar; Excel ya da CSV)",
+                              type=["xlsx", "xls", "csv", "numbers"], key="up_export")
+        if not_numbers(up) and st.button("Dışa aktarımı kaydet"):
+            save_upload(up, RAW_DIR, "moodle_export")
+            st.success("Kaydedildi: data/raw/")
+            st.rerun()
+        st.caption(f"Mevcut: `{export}`" if export else "Henüz yüklenmedi.")
 
     # 2-3 ----------------------------------------------------------------------------- inceleme, eşleme, anonim
     with st.expander(f"{step_done(responses_ok)} 2. İnceleyin ve anonimleştirin", expanded=bool(export) and not responses_ok):
@@ -244,10 +232,8 @@ def render(models_path: str) -> None:
                 spec = ",".join(f"{n}={iid}" for iid, n in mapping.items())
                 if len(set(mapping.values())) < len(mapping):
                     st.error("İki araştırma sorusu aynı Moodle sorusuna eşlenmiş.")
-                elif not consent:
-                    st.warning("Onam listesi yüklenmeden anonimleştirme yapılamaz.")
-                elif st.button("Anonimleştir (yalnızca onam verenler)", type="primary"):
-                    act("anon", ["anonymize", "--export", str(export), "--consent", str(consent), "--item-map", spec],
+                elif st.button("Anonimleştir", type="primary"):
+                    act("anon", ["anonymize", "--export", str(export), "--no-consent-filter", "--item-map", spec],
                         "Anonimleştiriliyor…")
                 last_result("anon")
         if responses_ok:

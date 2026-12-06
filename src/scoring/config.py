@@ -45,6 +45,10 @@ class Item(BaseModel):
     bloom_level: str = ""
     question: str
     reference_answer: str | None = None
+    # Arayüzden girilen sorularda cevap anahtarı ve temel noktalar modellere de gösterilir. Araştırma soru
+    # dosyalarında varsayılan kapalıdır (istem tasarımı değişmesin).
+    reference_in_prompt: bool = False
+    key_points: list[str] = Field(default_factory=list)
     criteria: list[Criterion]
     anchors: list[Anchor] = Field(default_factory=list)
 
@@ -160,8 +164,8 @@ class ModelsConfig(BaseModel):
         for k in [*self.scorers, self.aggregator]:
             if k not in self.models:
                 raise ValueError(f"models.yaml: '{k}' tanımlı değil")
-        if len(self.scorers) < 2:
-            raise ValueError("En az iki puanlayıcı model gerekli")
+        if len(self.scorers) < 1:
+            raise ValueError("En az bir puanlayıcı model gerekli")
         if not any(self.models[k].open_weights for k in [*self.scorers, self.aggregator]):
             raise ValueError("Panelde en az bir açık ağırlıklı (open_weights: true) model bulunmalıdır")
         return self
