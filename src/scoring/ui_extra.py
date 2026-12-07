@@ -302,13 +302,18 @@ def render_model_manager() -> None:
         st.info("Henüz yüklü model yok. Yukarıdan en az bir model indirin.")
         return
     labels = {m["name"]: f"{m['name'].replace(':latest', '')} ({m['size_gb']} GB)" for m in usable}
+    agg_default = next((n for n in labels if n.startswith("aya")), None)
     chosen = st.multiselect("Puanlayıcı modeller", list(labels), format_func=labels.get,
                             key="panel_models_" + "|".join(labels),   # liste değişince seçim yenilenir
-                            default=list(labels)[:3])
+                            default=[n for n in labels if n != agg_default][:3] or list(labels)[:1])
     agg = None
     if len(chosen) >= 2:
         agg = st.selectbox("Birleştirici (son puanı veren) model", list(labels), format_func=labels.get,
-                           key="panel_agg_" + "|".join(chosen), index=list(labels).index(chosen[0]))
+                           key="panel_agg_" + "|".join(chosen),
+                           index=list(labels).index(agg_default or chosen[0]))
+        if agg in chosen:
+            st.warning("Birleştirici model puanlayıcılar arasında da seçili. Araştırma tasarımında birleştirici "
+                       "ayrı bir modeldir; puanlayıcı listesinden çıkarmanız önerilir.")
     if st.button("✅ Bu modellerle puanla", type="primary", disabled=not chosen):
         dig = {m["name"]: m["digest"] for m in inst}
         oa.write_panel(chosen, agg, dig)
